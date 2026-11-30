@@ -3,9 +3,10 @@
 Evaluation: race-grouped 5-fold CV (5 seeds), temporal split (2018-23 -> 2024-25),
 and permutation importance on the temporal test set.
 
-    python train_models.py --table model_table.csv [--extra feats1.csv feats2.csv]
+    python train_models.py [--extra data/sbert_feats.csv ...]
 """
 import argparse
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -78,12 +79,13 @@ def grouped_cv(df, feats, seeds=5, k=5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--table", default="model_table.csv")
+    ap.add_argument("--table", default="data/model_table.csv")
     ap.add_argument("--extra", nargs="*", help="per driver-race feature CSVs")
     ap.add_argument("--include-no-radio", action="store_true",
                     help="keep driver-races with no radio")
-    ap.add_argument("--outdir", default=".")
+    ap.add_argument("--outdir", default="results")
     args = ap.parse_args()
+    Path(args.outdir).mkdir(parents=True, exist_ok=True)
 
     df, radio = load(args.table, args.extra, args.include_no_radio)
     feats = {"baseline": BASE, "baseline+radio": BASE + radio}

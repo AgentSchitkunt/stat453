@@ -1,6 +1,6 @@
 """Average per-message features (CSV with an `id` column) to driver-race level.
 
-Only messages in radio_messages_clean.csv are used. Output is keyed by
+Only messages in data/radio_messages_clean.csv are used. Output is keyed by
 season, round, driver_number for train_models.py --extra.
 """
 import argparse
@@ -11,7 +11,7 @@ KEYS = ["season", "round", "driver_number"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--per-message", required=True)
-ap.add_argument("--messages", default="radio_messages_clean.csv")
+ap.add_argument("--messages", default="data/radio_messages_clean.csv")
 ap.add_argument("--out", required=True)
 ap.add_argument("--prefix", default=None, help="column prefix, defaults to file name")
 ap.add_argument("--pca", type=int, default=0,

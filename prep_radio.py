@@ -1,6 +1,6 @@
 """Clean MikCil team radio, join to the F1DB race table, and build per driver-race features.
 
-Writes radio_messages_clean.csv (one row per message) and model_table.csv.
+Writes data/radio_messages_clean.csv (one row per message) and data/model_table.csv.
 Messages sent after the winner finishes are dropped to avoid result leakage.
 """
 import argparse
@@ -117,10 +117,10 @@ AGG = {
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--race-table", default="race_table.csv")
-    ap.add_argument("--meta", default="radio_meta.parquet")
-    ap.add_argument("--starts-cache", default="race_starts.json")
-    ap.add_argument("--outdir", default=".")
+    ap.add_argument("--race-table", default="data/race_table.csv")
+    ap.add_argument("--meta", default="data/radio_meta.parquet")
+    ap.add_argument("--starts-cache", default="data/race_starts.json")
+    ap.add_argument("--outdir", default="data")
     args = ap.parse_args()
     out = Path(args.outdir)
 

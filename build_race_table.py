@@ -99,7 +99,7 @@ def build(f1db_data: Path) -> pd.DataFrame:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--f1db", required=True, help="path to f1db/src/data")
-    ap.add_argument("--out", default="race_table.csv")
+    ap.add_argument("--out", default="data/race_table.csv")
     args = ap.parse_args()
 
     df = build(Path(args.f1db))

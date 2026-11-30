@@ -1,7 +1,7 @@
 """Sentence-BERT features: encode each message, average per driver-race, reduce with PCA.
 
-Writes sbert_feats.csv (sbert_pc0..N) and caches per-message embeddings in
-sbert_embeddings.npy / sbert_ids.csv.
+Writes data/sbert_feats.csv (sbert_pc0..N) and caches per-message embeddings in
+data/sbert_embeddings.npy / data/sbert_ids.csv.
 """
 import argparse
 from pathlib import Path
@@ -15,11 +15,11 @@ KEYS = ["season", "round", "driver_number"]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--messages", default="radio_messages_clean.csv")
+    ap.add_argument("--messages", default="data/radio_messages_clean.csv")
     ap.add_argument("--model", default="sentence-transformers/all-MiniLM-L6-v2")
     ap.add_argument("--pca", type=int, default=10)
     ap.add_argument("--batch-size", type=int, default=64)
-    ap.add_argument("--outdir", default=".")
+    ap.add_argument("--outdir", default="data")
     args = ap.parse_args()
     out = Path(args.outdir)
 
@@ -54,7 +54,7 @@ def main():
                          index=mean_emb.index).reset_index()
     feats[KEYS] = feats[KEYS].astype(int)
     feats.to_csv(out / "sbert_feats.csv", index=False)
-    print(f"wrote sbert_feats.csv {feats.shape}")
+    print(f"wrote {out / 'sbert_feats.csv'} {feats.shape}")
 
 
 if __name__ == "__main__":
