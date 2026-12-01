@@ -35,14 +35,23 @@ def models(seed):
     }
 
 
+def team_strength(df):
+    """Constructor's mean grid over all its starters in this and earlier rounds of the season.
+
+    Grid is set before the race, so no race outcome or later race is used.
+    """
+    g = df.groupby(["season", "constructor_id", "round"])["grid"].agg(["sum", "count"])
+    c = g.groupby(level=["season", "constructor_id"]).cumsum()
+    ts = (c["sum"] / c["count"]).rename("_ts")
+    return df.join(ts, on=["season", "constructor_id", "round"])["_ts"]
+
+
 def load(table_path, extra_paths, include_no_radio):
     df = pd.read_csv(table_path)
+    df["team_strength"] = team_strength(df)  # before filtering: all starters count
     df = df[df["dnf"] == 0].copy()
     if not include_no_radio:
         df = df[df["has_radio"] == 1]
-
-    # constructor's mean grid position for the season
-    df["team_strength"] = df.groupby(["season", "constructor_id"])["grid"].transform("mean")
     df["quali_position"] = df["quali_position"].fillna(df["grid"])
 
     extra_cols = []

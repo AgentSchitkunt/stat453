@@ -1476,26 +1476,26 @@ season,round,race_date,race_start_utc,winner_race_seconds,grand_prix_id,grand_pr
 2021,15,2021-09-26,,5441.001,russia,Russian Grand Prix,9,nikita-mazepin,haas,15,0,19.0,18.0,18,0,0.0,,-3.0
 2021,15,2021-09-26,,5441.001,russia,Russian Grand Prix,6,nicholas-latifi,williams,18,0,14.0,19.0,19,0,0.0,Accident damage,-1.0
 2021,15,2021-09-26,,5441.001,russia,Russian Grand Prix,47,mick-schumacher,haas,14,0,17.0,,DNF,1,0.0,Oil leak,
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,77,valtteri-bottas,mercedes,1,0,2.0,1.0,1,0,26.0,,0.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,33,max-verstappen,red-bull,2,0,3.0,2.0,2,0,18.0,,0.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,11,sergio-perez,red-bull,6,0,7.0,3.0,3,0,15.0,,3.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,16,charles-leclerc,ferrari,3,0,4.0,4.0,4,0,12.0,,-1.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,44,lewis-hamilton,mercedes,11,0,1.0,5.0,5,0,10.0,,6.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,10,pierre-gasly,alphatauri,4,0,5.0,6.0,6,0,8.0,,-2.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,4,lando-norris,mclaren,7,0,8.0,7.0,7,0,6.0,,0.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,55,carlos-sainz-jr,ferrari,19,0,15.0,8.0,8,0,4.0,,11.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,18,lance-stroll,aston-martin,8,0,9.0,9.0,9,0,2.0,,-1.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,31,esteban-ocon,alpine,12,0,12.0,10.0,10,0,1.0,,2.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,99,antonio-giovinazzi,alfa-romeo,16,0,18.0,11.0,11,0,0.0,,5.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,7,kimi-raikkonen,alfa-romeo,17,0,19.0,12.0,12,0,0.0,,5.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,3,daniel-ricciardo,mclaren,20,0,16.0,13.0,13,0,0.0,,7.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,22,yuki-tsunoda,alphatauri,9,0,10.0,14.0,14,0,0.0,,-5.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,63,george-russell,williams,13,0,13.0,15.0,15,0,0.0,,-2.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,14,fernando-alonso,alpine,5,0,6.0,16.0,16,0,0.0,,-11.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,6,nicholas-latifi,williams,15,0,17.0,17.0,17,0,0.0,,-2.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,5,sebastian-vettel,aston-martin,10,0,11.0,18.0,18,0,0.0,,-8.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,47,mick-schumacher,haas,14,0,14.0,19.0,19,0,0.0,,-5.0
-2021,16,2021-10-03,,5464.103,turkey,Turkish Grand Prix,9,nikita-mazepin,haas,18,0,20.0,20.0,20,0,0.0,,-2.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,77,valtteri-bottas,mercedes,1,0,2.0,1.0,1,0,26.0,,0.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,33,max-verstappen,red-bull,2,0,3.0,2.0,2,0,18.0,,0.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,11,sergio-perez,red-bull,6,0,7.0,3.0,3,0,15.0,,3.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,16,charles-leclerc,ferrari,3,0,4.0,4.0,4,0,12.0,,-1.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,44,lewis-hamilton,mercedes,11,0,1.0,5.0,5,0,10.0,,6.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,10,pierre-gasly,alphatauri,4,0,5.0,6.0,6,0,8.0,,-2.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,4,lando-norris,mclaren,7,0,8.0,7.0,7,0,6.0,,0.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,55,carlos-sainz-jr,ferrari,19,0,15.0,8.0,8,0,4.0,,11.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,18,lance-stroll,aston-martin,8,0,9.0,9.0,9,0,2.0,,-1.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,31,esteban-ocon,alpine,12,0,12.0,10.0,10,0,1.0,,2.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,99,antonio-giovinazzi,alfa-romeo,16,0,18.0,11.0,11,0,0.0,,5.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,7,kimi-raikkonen,alfa-romeo,17,0,19.0,12.0,12,0,0.0,,5.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,3,daniel-ricciardo,mclaren,20,0,16.0,13.0,13,0,0.0,,7.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,22,yuki-tsunoda,alphatauri,9,0,10.0,14.0,14,0,0.0,,-5.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,63,george-russell,williams,13,0,13.0,15.0,15,0,0.0,,-2.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,14,fernando-alonso,alpine,5,0,6.0,16.0,16,0,0.0,,-11.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,6,nicholas-latifi,williams,15,0,17.0,17.0,17,0,0.0,,-2.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,5,sebastian-vettel,aston-martin,10,0,11.0,18.0,18,0,0.0,,-8.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,47,mick-schumacher,haas,14,0,14.0,19.0,19,0,0.0,,-5.0
+2021,16,2021-10-10,,5464.103,turkey,Turkish Grand Prix,9,nikita-mazepin,haas,18,0,20.0,20.0,20,0,0.0,,-2.0
 2021,17,2021-10-24,,5676.552,united-states,United States Grand Prix,33,max-verstappen,red-bull,1,0,1.0,1.0,1,0,25.0,,0.0
 2021,17,2021-10-24,,5676.552,united-states,United States Grand Prix,44,lewis-hamilton,mercedes,2,0,2.0,2.0,2,0,19.0,,0.0
 2021,17,2021-10-24,,5676.552,united-states,United States Grand Prix,11,sergio-perez,red-bull,3,0,3.0,3.0,3,0,15.0,,0.0

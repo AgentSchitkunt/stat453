@@ -188,7 +188,8 @@ def main():
     radio = pd.concat([radio, message_features(radio["transcription"])], axis=1)
     radio["race_date"] = radio["mik_date"]
     keep = ["id", "season", "round", "race_date", "driver_number", "driver_id",
-            "ts", "transcription"] + list(message_features(pd.Series([""])).columns)
+            "ts", "transcription"] + list(message_features(pd.Series([""])).columns) + \
+           ["race_start", "race_end"]
     radio[keep].to_csv(out / "radio_messages_clean.csv", index=False)
 
     agg = radio.groupby(["season", "round", "driver_number"]).agg(**AGG).reset_index()

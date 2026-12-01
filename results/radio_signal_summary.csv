@@ -1,0 +1,13 @@
+quantity,value
+first-half driver-races,1677.0
+joy quartile 1 places gained beyond prediction,-0.2652028729537133
+joy quartile 2 places gained beyond prediction,-0.08091988340456813
+joy quartile 3 places gained beyond prediction,0.14424365877956138
+joy quartile 4 places gained beyond prediction,0.4471830152560316
+joy top-minus-bottom places gained,0.7123858882097449
+joy gap 95% race-bootstrap low,0.2507181700326413
+joy gap 95% race-bootstrap high,1.1088388847570527
+n_msgs vs finish spearman (raw),-0.3851916876183962
+n_msgs vs residual spearman,-0.13347960985834914
+share of raw rho^2 explained by baseline,0.879918516628073
+share of messages with 5+ information units,0.03855894126296871
