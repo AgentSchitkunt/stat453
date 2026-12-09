@@ -1,0 +1,5 @@
+model,features,mean,std
+gbm,baseline,2.368,0.109
+gbm,baseline+radio,2.372,0.11
+ridge,baseline,2.378,0.099
+ridge,baseline+radio,2.359,0.099
