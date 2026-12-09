@@ -1,0 +1,660 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage[accepted]{icml2025}
+
+\makeatletter
+\def\ICML@appearing{}
+\makeatother
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+% sections still being filled in
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\icmltitlerunning{Communication Analysis of High-Pressure Situations: Formula 1}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Communication Analysis of High-Pressure Situations: Formula 1}
+
+\begin{icmlauthorlist}
+\icmlauthor{Yash Arvind}{uw}
+\icmlauthor{Jasper Bernstein}{uw}
+\icmlauthor{Joseph Corritone}{uw}
+\icmlauthor{Joey Li}{uw}
+\end{icmlauthorlist}
+
+\icmlaffiliation{uw}{University of Wisconsin--Madison, Madison, WI, USA}
+
+\icmlkeywords{Formula 1, team radio, communication, sentence embeddings, emotion recognition}
+
+\vskip 0.3in
+]
+
+\begin{abstract}
+Research on air traffic control radio shows that communication breaks down as
+messages get longer and more complex, but little work asks whether the way a
+team communicates under pressure shows up in its results. Formula 1 is a good
+place to test this: every driver talks to an engineer over the radio during the
+race, and finishing position compared with starting position measures how a
+driver did against expectations. We ask whether team radio predicts finishing
+position beyond grid position, qualifying, and team strength. We matched
+14,681 transcribed broadcast radio messages from 2018--2025 to official race
+results, removed every message sent after the race ended so the result cannot
+leak into the features, and compared the same Ridge and gradient boosting
+models with and without radio features. A baseline that uses only starting
+information is off by about 2.3 positions on average. Neither hand-crafted
+keyword features nor Sentence-BERT embeddings from a pretrained language model
+improve on it beyond fold-to-fold noise, and the most useful radio feature,
+message count, mostly measures how much TV coverage a driver gets.
+\todo{one sentence on the emotion and aggregation results}
+We argue that the limit is the data, not the representation: public radio is
+selected by the broadcaster, sparse, and only loosely tied to the final result.
+\end{abstract}
+
+\section{Introduction}
+
+Pilots make more errors when air traffic control messages are longer and more
+complex \citep{cardosi1993, prinzo2006}. This points to a general gap between
+the most efficient way to communicate and what people actually say under
+pressure, in aviation, surgery, the military, and sport. Formula 1 is a good
+setting to study that gap. Drivers and race engineers talk constantly over the
+radio while the car is at its limit, and the sport has an obvious measure of
+success. Starting position and car strength already explain most of the
+finishing order, so the real question is whether communication explains any of
+what is left. Our research question is: \emph{do spoken communication features
+from team radio improve predictions of race results beyond starting
+expectations?}
+
+Radio messages are short, noisy, automatically transcribed, and full of jargon
+like ``box box'' and ``strat 5.'' Counting words misses most of what a message
+means, so this is a natural place for deep learning. Pretrained language models
+can turn each message into a representation of its meaning without us labeling
+any data. Sentence-BERT maps a message to a dense embedding
+\citep{reimers2019}, a fine-tuned transformer classifier scores the emotion in
+it \citep{hartmann2022}, and self-supervised speech models such as wav2vec~2.0
+pick up tone and stress from the audio \citep{baevski2020}. With only about
+2,000 driver-races, training a large model end to end is not realistic, so we
+use these networks as frozen feature extractors and feed their outputs into the
+same prediction models as the baseline. Any change in error then comes from how
+the radio is represented, not from a different predictor.
+
+Our contributions are:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item A pipeline that joins broadcast F1 radio to official results at the
+driver-race level, with a leakage filter that removes post-race messages.
+\item A controlled comparison of a starting-information baseline against
+keyword, Sentence-BERT, \todo{emotion} radio features, under race-grouped
+cross-validation and a held-out 2024--25 test set.
+\item Diagnostics that explain the null result: feature importance, a residual
+analysis, and a measurement of how strongly broadcast coverage depends on grid
+position.
+\end{itemize}
+
+\section{Background and Related Work}
+
+\textbf{Communication under pressure.} Most of what is known about
+communication under pressure comes from aviation. \citet{cardosi1993} analyzed
+47 hours of en route controller-pilot recordings and counted the pieces of
+information in each transmission. Errors were rare overall, but messages with
+five or more pieces of information made up 4\% of transmissions and 26\% of the
+errors. \citet{prinzo2006} found the same pattern in pilot readbacks: more
+topics and more complex messages led to more errors. Both studies link message
+structure to an outcome, and we borrow Cardosi's ``pieces of information''
+measure directly for our complexity features.
+
+\textbf{Formula 1 radio.} Work on F1 radio has been linguistic rather than
+predictive. \citet{tyrkko2019} studied 5,432 broadcast messages from 2016--2017
+and found that messages get shorter and simpler as a race goes on, and that
+experienced drivers talk in longer utterances and ask more questions. They also
+noted that broadcast messages over-represent well-known drivers.
+\citet{rubiolopez2025} found that teams rarely miscommunicate, even across
+languages and cultures, because they keep messages brief, direct, and
+dependent on context. Neither study connects communication to race results,
+which is the gap we target.
+
+\textbf{Predicting sports results.} Machine learning for sports outcomes
+usually relies on structured data such as past results, rankings, and match
+statistics \citep{bunker2019}. In F1 the equivalent is grid position and car
+strength, which is why we use them as the baseline that radio has to beat. We
+add unstructured communication data on top and ask whether it carries
+information the structured data does not.
+
+\textbf{Representations of text and speech.} The aviation studies scored
+complexity by hand, and the F1 studies annotated their corpora by hand, which
+does not scale to thousands of messages. Pretrained transformers remove that
+bottleneck. BERT \citep{devlin2019} learns contextual word representations
+from unlabeled text, and Sentence-BERT \citep{reimers2019} fine-tunes it with a
+siamese structure so that each sentence gets an embedding that can be compared
+by cosine similarity. We use a small distilled version, MiniLM
+\citep{wang2020minilm}, which is fast enough to encode every message on a
+laptop CPU. For emotion, a DistilRoBERTa model fine-tuned on several emotion
+datasets gives per-message scores for seven emotions \citep{hartmann2022}, and
+wav2vec~2.0 \citep{baevski2020} learns speech features from raw audio that
+transfer to tasks such as speech emotion recognition. Our project takes the
+outcome-focused question from aviation, applies it to the F1 setting the
+linguistic studies describe, and uses these encoders to measure communication
+at scale.
+
+\section{Methods}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!60, rounded corners=3pt, fill=black!4, align=center,
+              font=\footnotesize, minimum height=1.1cm, text width=2.75cm},
+  arr/.style={-{Stealth[length=2mm]}, black!70}]
+\node[box] (f1) {\textbf{F1DB results}\\3,447 driver-races};
+\node[box, below=0.3cm of f1] (mik) {\textbf{MikCil radio}\\14,681 radio clips};
+\node[box, right=0.45cm of f1, yshift=-0.7cm] (join) {\textbf{Join and filter}\\match GP + car no.\\drop 2,440 post-race};
+\node[box, right=0.45cm of join] (msg) {\textbf{Per message}\\keywords, SBERT,\\emotion};
+\node[box, right=0.45cm of msg] (agg) {\textbf{Per driver-race}\\mean or variant,\\PCA for SBERT};
+\node[box, right=0.45cm of agg] (mod) {\textbf{Models}\\Ridge, GBM\\baseline vs.\ + radio};
+\draw[arr] (f1.east) -- (join.west);
+\draw[arr] (mik.east) -- (join.west);
+\draw[arr] (join) -- (msg);
+\draw[arr] (msg) -- (agg);
+\draw[arr] (agg) -- (mod);
+\end{tikzpicture}
+\caption{The pipeline. Radio is matched to official results, post-race messages
+are removed, each message is turned into features, the features are combined
+per driver-race, and the same two models are fit with and without them.}
+\label{fig:pipeline}
+\end{figure*}
+
+Figure~\ref{fig:pipeline} summarizes the pipeline. Each step is a short
+Python script, and the whole thing reruns from public sources.
+
+\subsection{Data}
+
+\textbf{Race results.} We used F1DB\footnote{\url{https://github.com/f1db/f1db}},
+an open database of official results, to build one row per driver per race for
+2018--2025: grid slot, qualifying position, pit-lane start, finishing position
+and status, race start time, and the winner's race time. That gives 3,447
+driver-races across 173 races. Pit-lane starters are placed one spot behind
+the last car on the grid.
+
+\textbf{Radio.} The MikCil F1 Team Radio
+dataset\footnote{\url{https://huggingface.co/datasets/MikCil/f1-team-radio}}
+has 14,681 clips from 149 races, each with an automatic transcript, the
+driver's car number, the Grand Prix, and a UTC timestamp. The clips are the
+ones that were broadcast, not the full radio. There is no 2022 data, and 2025
+is only partly covered.
+
+\textbf{Joining.} Messages are matched to races by season and Grand Prix name,
+and to drivers by car number. Matching on race date first missed 322 messages,
+because the two sources sometimes list different dates (for example, local
+versus UTC date for the night race in Las Vegas). Matching on the Grand Prix
+name, with one alias (``Mexico City'' to ``Mexican''), matches every message.
+
+\textbf{Leakage filter.} Post-race radio often gives away the result (``great
+job, P3''), which would leak the target into the features. We define the end
+of the race as the start time plus the winner's race time and drop every
+message sent after it. Start times before 2024 come from the Jolpica (Ergast)
+API. While checking the filter we found that the API had the 2020 Eifel Grand
+Prix starting an hour late, which would have kept post-race messages, so we
+corrected it by hand and added an automatic check that flags any race whose
+message times do not line up with its computed start and finish. The filter
+removed 2,440 messages (16.6\%) and kept 12,241. All kept messages are from
+race day, and about 12\% come from the grid and formation lap.
+
+\textbf{Radio statistics.} The median kept message is 15 words, and the median
+driver-race has 4 messages (maximum 32). Only 3.9\% of messages are complex by
+Cardosi's definition, 17.3\% contain a question, 37.7\% an acknowledgment, and
+3.2\% a frustration word. Table~\ref{tab:examples} shows example messages and
+points to two problems with keyword features. Repetition is common on the
+radio (``box box, box box''), and it inflates the information count, so the
+most ``complex'' messages are often simple instructions said several times.
+And many important messages contain no keywords at all: a warning about heavy
+rain or a tire limitation scores zero on every feature. Transcription errors
+are also common, especially for names and some technical terms (``safety
+guard'' for safety car).
+
+\begin{table*}[t]
+\caption{Example radio messages (transcripts as given in the dataset) with
+their keyword scores. Info is the number of information units (numbers plus
+instruction words).}
+\label{tab:examples}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{llp{0.5\textwidth}ccl}
+\toprule
+Driver & Year & Message & Words & Info & Flags \\
+\midrule
+Gasly & 2021 & Box box, box box, box box, Torquan in the pit lane. & 11 & 7 & complex \\
+Ocon & 2024 & Happy to push the tire more turns two seven and eight if you can two seven and eight & 18 & 8 & complex \\
+Verstappen & 2021 & How many laps did I do on him? 19 laps last stint. Looking for 27 on this stint. & 18 & 2 & question \\
+Verstappen & 2021 & Wait, why is the safety guard driving so slow? We cannot heat the tires. & 14 & 1 & question, frustration \\
+Ocon & 2023 & This is going to be very, very heavy rain, Esteban. Massive. & 11 & 0 & none \\
+Hamilton & 2023 & So, rear left limitation on the last set, so anything you can do to work the front axle. & 18 & 0 & none \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table*}
+
+\subsection{Features}
+
+\textbf{Baseline.} Grid position, qualifying position, a pit-lane start
+indicator, and team strength, defined as the constructor's mean grid position
+over the season. None of these uses outcome information.
+
+\textbf{Keyword radio features.} For each message we count words, numbers
+(digits and number words), and instruction words such as \emph{box},
+\emph{push}, \emph{mode}, \emph{delta}, and \emph{tyres}. Following
+\citet{cardosi1993}, information units are numbers plus instructions, and a
+message is complex if it has five or more. For message $m$,
+\begin{equation}
+u_m = n^{\text{num}}_m + n^{\text{instr}}_m, \qquad
+\text{complex}_m = \mathbf{1}[u_m \ge 5].
+\end{equation}
+We also flag questions,
+acknowledgments (``copy,'' ``understood''), and frustration words. Per
+driver-race we aggregate these into nine features: message count, mean and
+maximum words, mean information units, mean numbers, and the share of messages
+that are complex, questions, acknowledgments, or frustrated.
+
+\textbf{Sentence-BERT features.} We encode each of the 12,241 kept messages
+with the pretrained \texttt{all-MiniLM-L6-v2} model \citep{reimers2019,
+wang2020minilm}, which gives a normalized 384-dimensional embedding per
+message. As a sanity check, a sample of messages that say ``box box'' are much
+more similar to each other (average cosine similarity 0.47) than random pairs
+of messages (0.15), so the embeddings capture meaning even on short, noisy
+transcripts. For driver $d$ in race $r$ with kept messages $M_{dr}$, the
+driver-race embedding is the mean
+\begin{equation}
+\bar{\mathbf{e}}_{dr} = \frac{1}{\lvert M_{dr}\rvert}\sum_{m \in M_{dr}} \mathbf{e}_m ,
+\end{equation}
+which we reduce to 10 dimensions with PCA, keeping 25.7\% of the variance. With about two
+thousand rows, 384 extra inputs would invite overfitting. PCA never sees the
+finishing positions, so it does not leak the target.
+
+\textbf{Text emotion features.} \todo{Per-message probabilities for seven
+emotions (anger, disgust, fear, joy, neutral, sadness, surprise) from the
+DistilRoBERTa emotion classifier \citep{hartmann2022}, averaged per
+driver-race. Describe how messages were fed in (truncation, batch size),
+runtime, and a quick sanity check, e.g. which messages score highest on anger.}
+
+\textbf{Aggregation variants.} \todo{The default features average every
+message in a driver-race. Describe the alternatives tested: only messages from
+the last third of the race (start + 2/3 of the winner's race time), the maximum
+instead of the mean, and counts instead of shares (e.g. number of frustrated
+messages).}
+
+\subsection{Models and Evaluation}
+
+The target is finishing position for classified finishers. Drivers who did not
+finish, were disqualified, or were not classified (12.6\%) are excluded, since
+their position reflects the failure rather than performance. We fit two models
+on every feature set. Ridge regression \citep{hoerl1970} on standardized
+features minimizes
+\begin{equation}
+\sum_{i}\big(y_i - \mathbf{w}^\top\mathbf{x}_i - b\big)^2 + \lambda\lVert\mathbf{w}\rVert_2^2,
+\end{equation}
+with $\lambda$ chosen by internal cross-validation over 20 values from
+$10^{-2}$ to $10^{3}$. The penalty shrinks the weight of any feature that does
+not help toward zero. Histogram gradient boosting \citep{friedman2001} (depth
+3, learning rate 0.05, 300 trees) adds trees one at a time, each fit to the
+errors of the ones before, so it can pick up non-linear effects and
+interactions that Ridge cannot. Using the same two models for every feature set
+means that any difference comes from the features.
+
+We evaluate in two ways. \textbf{Cross-validation (CV)} is five-fold with whole
+races assigned to folds, so a race is never split between training and test,
+repeated over five random seeds (25 folds). The \textbf{time-based split}
+trains on 2018--2023 and tests on 2024--2025, which is closer to predicting
+future races. The metric is the mean absolute error in positions,
+\begin{equation}
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\lvert y_i - \hat{y}_i\rvert,
+\end{equation}
+and we report its mean and standard deviation over the 25 folds, plus the
+paired difference between feature sets on the same folds. For the time-based
+split we also report the Spearman correlation between predicted and actual
+position. To see which inputs the model relies on, we compute permutation
+importance \citep{breiman2001}: the increase in test MAE when one feature is
+shuffled, averaged over 20 repeats.
+
+\section{Experiments}
+
+\subsection{Setup}
+
+We use the 2,117 driver-races (149 races) that have at least one kept message.
+The time-based split has 1,553 training rows and 564 test rows. Everything
+runs on a laptop CPU: building the data and encoding all messages with
+Sentence-BERT each take a few minutes, and each full set of model runs takes
+under a minute.
+
+\subsection{Main Results}
+
+\begin{table}[t]
+\caption{MAE in finishing positions (lower is better). CV is mean $\pm$ std
+over 25 race-grouped folds; 2024--25 is the time-based test set.}
+\label{tab:results}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{llcc}
+\toprule
+Model & Features & CV & 2024--25 \\
+\midrule
+Ridge & baseline & 2.372 $\pm$ 0.093 & 2.228 \\
+ & + keyword & 2.351 $\pm$ 0.096 & 2.264 \\
+ & + SBERT & 2.363 $\pm$ 0.094 & 2.207 \\
+ & + keyword + SBERT & 2.351 $\pm$ 0.096 & 2.244 \\
+ & + emotion & \todo{} & \todo{} \\
+\midrule
+GBM & baseline & 2.307 $\pm$ 0.104 & 2.315 \\
+ & + keyword & 2.344 $\pm$ 0.110 & 2.278 \\
+ & + SBERT & 2.362 $\pm$ 0.111 & 2.275 \\
+ & + keyword + SBERT & 2.363 $\pm$ 0.104 & 2.285 \\
+ & + emotion & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{fig_cv_mae.pdf}
+\caption{Cross-validated MAE for each feature set. Error bars are the standard
+deviation over the 25 folds.}
+\label{fig:cv}
+\end{figure}
+
+Table~\ref{tab:results} and Figure~\ref{fig:cv} show the main results. The
+baseline is off by about 2.3 places on average, with a Spearman correlation of
+about 0.82 between predicted and actual position on 2024--25, so starting
+information already orders the field well. Keyword radio features do not help
+consistently. Under CV, Ridge improves slightly (paired difference
+$-0.022 \pm 0.022$, better in 84\% of folds) while gradient boosting gets worse
+($+0.038 \pm 0.029$, worse in 88\% of folds). On the time-based split the
+pattern reverses: Ridge gets worse and gradient boosting improves.
+
+Sentence-BERT features do not reliably help either. On their own they give the
+best 2024--25 score of any setup (Ridge, 2.228 to 2.207), but in CV Ridge only
+improves by 0.009 and gradient boosting gets worse (2.307 to 2.362). Every
+change in the table is about 1--2\% of the error and smaller than the
+fold-to-fold standard deviation, so we do not treat any of them as a real
+effect. Gradient boosting getting slightly worse with more radio features fits
+the same picture: with about 1,700 training rows per fold, extra inputs that
+carry little signal mostly give the trees more room to fit noise, while Ridge
+can shrink them toward zero.
+
+\begin{table}[t]
+\caption{Paired change in CV MAE from adding radio features, computed on the
+same 25 folds (negative means radio helps). Mean $\pm$ std over folds.}
+\label{tab:paired}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lcc}
+\toprule
+Added features & Ridge & GBM \\
+\midrule
++ keyword & $-0.022 \pm 0.022$ & $+0.038 \pm 0.029$ \\
++ keyword + SBERT & $-0.021 \pm 0.023$ & $+0.056 \pm 0.035$ \\
++ emotion & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+Because every feature set is scored on the same folds, the paired change in
+Table~\ref{tab:paired} is a tighter test than comparing the means in
+Table~\ref{tab:results}. For Ridge, adding radio lowers the error by about
+0.02 positions with a fold standard deviation of the same size, so the
+improvement is consistent in direction but tiny, about 1\% of the error. For
+gradient boosting the change goes the other way. On the 2024--25 test set the
+Spearman correlation moves from 0.827 to 0.830 for Ridge and from 0.816 to
+0.823 for gradient boosting when keyword and Sentence-BERT features are added,
+so the ordering of the field barely changes either.
+
+\todo{one paragraph on the emotion results}
+
+\subsection{Ablation: Which Radio Representation?}
+
+The feature sets in Table~\ref{tab:results} double as an ablation over the
+radio representation, holding the models and splits fixed. Keyword features
+alone, Sentence-BERT alone, and the two together land within 0.02 positions of
+each other under CV, for both models. Adding
+Sentence-BERT to keyword features changes Ridge's CV error by less than 0.001.
+If the radio carried a signal that keyword counts missed but a pretrained
+encoder could see, the Sentence-BERT rows should separate from the keyword
+rows. They do not, which points away from the representation as the
+bottleneck.
+
+\begin{table}[t]
+\caption{Aggregation ablation: CV MAE (mean $\pm$ std over 25 folds) for
+keyword radio features combined per driver-race in different ways.}
+\label{tab:agg}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lcc}
+\toprule
+Aggregation & Ridge & GBM \\
+\midrule
+None (baseline only) & 2.372 $\pm$ 0.093 & 2.307 $\pm$ 0.104 \\
+Mean over all messages & 2.351 $\pm$ 0.096 & 2.344 $\pm$ 0.110 \\
+Last third of the race & \todo{} & \todo{} \\
+Max instead of mean & \todo{} & \todo{} \\
+Counts instead of shares & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+The second ablation changes how messages are combined, keeping the features
+and models fixed (Table~\ref{tab:agg}). \todo{Fill in the three rows and
+describe them here: does focusing on late-race messages or on the most extreme
+message move MAE by more than the fold standard deviation? Note how many
+driver-races have no message in the last third.}
+
+\subsection{Diagnostics: Importance and Coverage}
+
+\begin{table}[t]
+\caption{Permutation importance for gradient boosting with all features on
+the 2024--25 test set (increase in MAE when the feature is shuffled).}
+\label{tab:imp}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lc}
+\toprule
+Feature & Importance \\
+\midrule
+Team strength & 1.253 \\
+Grid position & 0.878 \\
+Qualifying position & 0.236 \\
+Message count & 0.043 \\
+Best SBERT component & 0.024 \\
+All other radio and SBERT features & $<$ 0.013 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_coverage.pdf}
+\caption{Radio coverage by starting position, in races with radio data. Left:
+share of driver-races with at least one kept message. Right: average number of
+kept messages per driver-race, counting driver-races with none as zero.}
+\label{fig:coverage}
+\end{figure}
+
+Table~\ref{tab:imp} shows that team strength and grid position do almost all
+the work. The best radio feature, message count, is about 30 times less
+important than team strength. The best Sentence-BERT component ranks below
+message count, and about half of the components have slightly negative
+importance, meaning that shuffling them makes the model a little better: they
+add noise.
+
+Message count is also partly a measure of TV coverage rather than
+communication (Figure~\ref{fig:coverage}). Almost every driver starting in the
+top three has at least one message (97\%), compared with 70\% of drivers
+starting 16th or lower, and top-three starters average 8.2 messages per race
+compared with 2.4. This is the broadcast bias \citet{tyrkko2019} described:
+the dataset contains what the broadcaster chose to air, which favors
+front-runners and dramatic moments. Since grid position already predicts the
+result, a feature that mostly tracks grid adds little.
+
+\subsection{Error Analysis: What the Baseline Misses}
+
+\begin{table}[t]
+\caption{Spearman correlation between each radio feature and the Ridge
+baseline's out-of-fold residual (actual minus predicted position), $n = 2{,}117$.}
+\label{tab:resid}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lcc}
+\toprule
+Feature & $\rho$ & $p$ \\
+\midrule
+Message count & $-0.141$ & $<0.001$ \\
+Mean numbers & $-0.110$ & $<0.001$ \\
+Max words & $-0.082$ & $<0.001$ \\
+Mean info units & $-0.074$ & $<0.001$ \\
+Share complex & $-0.055$ & 0.011 \\
+Mean words & $-0.038$ & 0.081 \\
+Share frustration & $-0.030$ & 0.174 \\
+Share acknowledgments & $-0.018$ & 0.412 \\
+Share questions & $-0.015$ & 0.495 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+To check directly whether radio explains what the baseline gets wrong, we took
+out-of-fold predictions from the Ridge baseline and computed the Spearman
+correlation between each radio feature and the residual, actual minus
+predicted position, so a positive residual means a driver finished worse than
+expected (Table~\ref{tab:resid}). Frustration, questions, and acknowledgments
+have no meaningful link to the residual. The strongest link is message count
+($\rho = -0.14$): drivers with more broadcast messages tend to finish better
+than the baseline expects. We read this as broadcast selection rather than an
+effect of communication. A driver who is gaining places is more likely to be
+shown on TV, so the message count partly reflects how the race is going
+instead of shaping it. A rank correlation of 0.14 also accounts for only about
+2\% of the residual variation, which matches the small changes in MAE.
+
+The baseline's errors are not spread evenly. Its MAE is about 2.0 positions
+for drivers starting in the top three but about 2.6 for drivers starting 7th
+or lower. The midfield and back of the grid are where races are least
+predictable and where radio could, in principle, add the most, but they are
+also where coverage is thinnest, so the radio has the least to say exactly
+where it is most needed.
+
+The messages in Table~\ref{tab:examples} show the failure cases of keyword
+features. The two messages scored as most complex are a pit call repeated three
+times and a request with the same corner numbers said twice, neither of which
+is a hard message to understand. The two messages with no keyword signal, a
+heavy-rain warning and a rear-left tire limitation, are the ones that plausibly
+matter for the result. A pretrained encoder places these messages better
+(the ``box box'' check above), but averaging them with the routine
+acknowledgments that make up much of the radio dilutes that signal again.
+
+\section{Discussion}
+
+\textbf{Why radio does not help.} We see four reasons, in order of how much we
+think they matter. First, the public radio is selected by the broadcaster.
+The broadcaster has access to the team radio, but the public only hears the
+clips that were aired, so the dataset over-represents
+front-runners and dramatic moments, and coverage itself is tied to grid
+position and to how the race is going. Second, the data is sparse: four
+messages per driver-race at the median, many of them routine. Third, averaging
+over a race throws away timing and order, so a strategy call on the last lap
+counts the same as a radio check on lap one. Fourth, the target is the final
+position, while most radio is about the next few laps, and the final position
+also depends on many events the radio never mentions.
+
+\textbf{Limitations.} Our results only cover classified finishers, so we say
+nothing about whether radio predicts retirements. Driver and engineer speech
+share a clip with no speaker labels, so we cannot tell who said what.
+Transcripts are automatic and make errors on names and jargon. There is no
+radio from 2022, and 2025 is partial. Ten PCA components keep only about a
+quarter of the embedding variance, so some information is lost before the
+models see it. Finally, a null result under our features does not mean F1
+radio carries no information about performance; it means broadcast radio,
+summarized per race, does not add to starting information.
+
+\textbf{Broader impact.} Team radio is a record of people working under
+stress, and it is aired without the drivers' control. Drivers have publicly
+complained that broadcast clips are chosen in ways that misrepresent them.
+Models that score emotion or frustration from these clips could be used to
+build narratives about individual drivers or staff, and a misread transcript
+could attach a label to the wrong person. Our analysis stays at the aggregate
+level and makes no claims about individuals. On the positive side, the same
+tools could help teams and other high-pressure fields, such as aviation and
+medicine, study how message length and structure relate to errors, which is
+the question that motivated this project.
+
+\textbf{What this means for the aviation hypothesis.} Our result does not
+contradict \citet{cardosi1993}. Their outcome was a misunderstanding of a
+specific message, measured right after it was sent. Ours is a race result
+measured an hour or more later and driven mostly by the car. Even if complex
+F1 messages are misheard more often, the effect on the final position would be
+small and diluted by everything else that happens in a race. The broadcast
+sample also contains very few complex messages (3.9\%), and the ones it does
+contain are often repetitions rather than dense instructions. A fair test of
+the aviation finding in F1 would look at the next action the driver takes
+after a message, not the final classification.
+
+\textbf{What would change the answer.} Access to the full team radio, for
+example through a team partnership, would remove the selection bias and
+multiply the data. A lap-level version of the question, asking whether a
+message predicts position changes over the next few laps using lap-by-lap
+position data, would link each message to a nearby outcome and give one row
+per message instead of one per race. Speech features from the audio would
+capture stress that transcripts lose.
+
+\section{Conclusion}
+
+We built a leakage-checked pipeline from broadcast F1 team radio to driver-race
+features and tested whether radio predicts finishing position beyond grid,
+qualifying, and team strength. It does not, at least not in the public data.
+A starting-information baseline is off by about 2.3 positions, and keyword
+features, Sentence-BERT embeddings, \todo{emotion features,} and their
+combinations change that by 1--2\%, within the noise. The diagnostics point
+to the data rather than the representation: the most useful radio feature
+mostly tracks TV coverage, coverage is tied to grid position, and averaging a
+handful of mostly routine messages per race leaves little to learn from. The
+aviation finding that complex messages cause errors may well hold in F1, but
+testing it needs the full radio and an outcome closer in time to the message
+than the final result.
+
+\clearpage
+\bibliography{references}
+\bibliographystyle{icml2025}
+
+\end{document}
