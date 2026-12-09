@@ -28,5 +28,10 @@ python train_models.py
 python train_models.py --extra data/sbert_feats.csv --outdir results/sbert
 python compare_features.py
 python radio_signal.py
+python paper_numbers.py   # report tables and figures (report/fig_paired.pdf, report/fig_joy.pdf)
+python attention_mil.py   # learned attention pooling (whole race)
+python attention_mil.py --window 0.5
+python attention_mil.py --window 0.3333
+python attention_mil.py --window 0.9
 
 python tests/check_pipeline.py
